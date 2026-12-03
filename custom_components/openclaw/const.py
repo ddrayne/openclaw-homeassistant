@@ -45,6 +45,20 @@ BACKGROUND_TIMEOUT_PHRASE = (
 # needs to finish eventually, not chunk regularly.
 BACKGROUND_MAX_SECONDS = 3600.0
 
+# Yielded runs. An agent that hands work to a subagent ends its turn without an
+# answer (``sessions_yield``); the answer arrives as a separate follow-up run.
+#
+# The gateway's final response to the request lists the subagents it started,
+# which is what identifies the follow-up. It normally arrives with the end of
+# the run; wait this long for it before falling back to "the next run in the
+# session" (gateways that do not report subagents).
+YIELD_SPAWN_GRACE_SECONDS = 2.0
+# How long one ``agent.wait`` call may block on the gateway.
+AGENT_WAIT_MS = 25000
+# After a reconnect, a reply found in the session history is used only if no
+# run in the session reports within this time (it may still be in progress).
+HISTORY_SETTLE_SECONDS = 15.0
+
 # Configuration keys
 CONF_HOST = "host"
 CONF_PORT = "port"

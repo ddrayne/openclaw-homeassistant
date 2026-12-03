@@ -127,6 +127,10 @@ class GatewayProtocol:
         # Fired after every successful handshake so callers can re-issue
         # per-connection state (e.g. session subscriptions) on reconnect.
         self._on_connected: Callable[[], None] | None = None
+        # Called with a response nobody is waiting for. The ``agent`` method
+        # answers twice: "accepted" (which settles the request) and, when the
+        # run ends, its final result.
+        self._on_unmatched_response: Callable[[dict[str, Any]], None] | None = None
 
         # Keep credentials out of the URI so they cannot leak through logs,
         # proxies, or exception messages. Authentication is sent in the
@@ -746,6 +750,11 @@ class GatewayProtocol:
                     "Received response for request that already timed out: %s",
                     request_id,
                 )
+                if self._on_unmatched_response:
+                    try:
+                        self._on_unmatched_response(message)
+                    except Exception:  # pylint: disable=broad-except
+                        _LOGGER.exception("Unmatched response callback failed")
 
         elif message_type == "event":
             # Server-pushed event
