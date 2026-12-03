@@ -475,11 +475,19 @@ class OpenClawConversationEntity(conversation.ConversationEntity):
         """
         grace = config.get(CONF_BACKGROUND_GRACE, DEFAULT_BACKGROUND_GRACE)
         holding_phrase = _holding_phrase(config, user_input.language)
-        agent_run = await self._gateway_client.begin_agent_run(user_message)
+        agent_run = await self._gateway_client.begin_agent_run(
+            user_message, follow_yield=True
+        )
 
         try:
             first_chunk = await agent_run.get_chunk(grace)
         except asyncio.TimeoutError:
+            return self._defer_to_background(
+                user_input, chat_log, agent_run, config
+            )
+        if first_chunk is None and agent_run.yielded:
+            # The agent handed the work to a subagent without saying anything:
+            # the answer comes as a follow-up run, announced when it arrives.
             return self._defer_to_background(
                 user_input, chat_log, agent_run, config
             )
@@ -495,7 +503,9 @@ class OpenClawConversationEntity(conversation.ConversationEntity):
             deferral=deferral,
         )
         if streaming_result is not None:
-            if deferral.quiet:
+            if deferral.quiet or agent_run.yielded:
+                # Quiet: the run is still working. Yielded: it ended, and its
+                # answer comes as a follow-up run. Either way, announce it.
                 self._detach_run(agent_run, user_input, already_said=deferral.said)
             return streaming_result
 
@@ -520,6 +530,16 @@ class OpenClawConversationEntity(conversation.ConversationEntity):
                 user_input, chat_log, holding_line, expects_followup=False
             )
         response_text = agent_run.get_response() or "".join(chunks)
+        if agent_run.yielded:
+            # What the agent said before yielding is the holding line; the
+            # answer comes as a follow-up run and is announced when it arrives.
+            self._detach_run(agent_run, user_input, already_said=response_text)
+            return self._build_plain_result(
+                user_input,
+                chat_log,
+                response_text if response_text.strip() else holding_phrase,
+                expects_followup=False,
+            )
         return self._build_plain_result(
             user_input, chat_log, _reply_or_fallback(response_text, user_input.language)
         )

@@ -6,7 +6,13 @@ import time
 import uuid
 from typing import Any, AsyncIterator, Callable
 
-from .const import PROACTIVE_SUPPRESS_SECONDS
+from .const import (
+    AGENT_WAIT_MS,
+    BACKGROUND_MAX_SECONDS,
+    HISTORY_SETTLE_SECONDS,
+    PROACTIVE_SUPPRESS_SECONDS,
+    YIELD_SPAWN_GRACE_SECONDS,
+)
 from .exceptions import (
     AgentExecutionError,
     GatewayAuthenticationError,
@@ -54,6 +60,37 @@ class AgentRun:
         # Set once the completion sentinel has been dequeued, so a consumer
         # that peeked the sentinel (grace race) doesn't wait for a second one.
         self._stream_done = False
+        # Session the run was sent to.
+        self.session_key: str | None = None
+        # The agent handed work to a subagent and ended this turn without an
+        # answer (``sessions_yield``). The answer arrives as a separate run in
+        # the same session: the follow-up.
+        self.yielded = False
+        # Set by the caller that will finish the run with ``wait_run``, which
+        # then waits for the follow-up of a yielded run. The fields below
+        # belong to that wait.
+        self.follow_yield = False
+        # Subagents that owe this run a completion; None until the gateway's
+        # final response reports them.
+        self.children: set[str] | None = None
+        # Starts and ends of other runs in this run's session, in order,
+        # since this run started: (kind, run id). The follow-up is among them.
+        self.session_log: list[tuple[str, str]] = []
+        # Runs that ended in other sessions (subagents run there), with the
+        # length of ``session_log`` at that moment.
+        self.other_ends: dict[str, int] = {}
+        self.yield_index = 0
+        self.yielded_at = 0.0
+        # Events were missed (the connection dropped), so a subagent's end may
+        # never be seen: stop requiring it.
+        self.gate_lost = False
+        # Set whenever the log or ``children`` changes.
+        self.changed = asyncio.Event()
+        # Connection count when this run last looked, so a reconnect between
+        # two waits is not missed.
+        self.seen_epoch = 0
+        # Follow-up runs tracked for this run.
+        self.chain: list["AgentRun"] = []
 
     def add_output(self, output: str) -> None:
         """Add output to buffer. Gateway sends cumulative text, extract only new chars."""
@@ -227,6 +264,19 @@ class OpenClawGatewayClient:
         # their runId. Buffer them while agent starts are pending and replay
         # after the run is registered.
         self._pending_agent_starts = 0
+        # Runs whose yield is followed, from their start until wait_run ends.
+        self._follow_origins: list[AgentRun] = []
+        # Runs that started in a followed session and may be a follow-up.
+        # Their text is buffered until one is chosen.
+        self._candidates: dict[str, AgentRun] = {}
+        # Counts (re)connects; the event is replaced and set on each one, to
+        # wake waiters.
+        self._epoch = 0
+        self._reconnected = asyncio.Event()
+        self._spawn_grace = YIELD_SPAWN_GRACE_SECONDS
+        self._agent_wait_ms = AGENT_WAIT_MS
+        self._history_settle = HISTORY_SETTLE_SECONDS
+        self._agent_wait_pause = 1.0
         self._early_agent_events: dict[str, list[dict[str, Any]]] = {}
 
         # Proactive voice: callback invoked with agent-initiated assistant text,
@@ -240,6 +290,7 @@ class OpenClawGatewayClient:
         self._gateway.on_event("presence", self._handle_presence_event)
         self._gateway.on_event("session.message", self._handle_session_message)
         self._gateway._on_connected = self._on_gateway_connected
+        self._gateway._on_unmatched_response = self._handle_final_response
 
     @property
     def fatal_error(self) -> Exception | None:
@@ -359,7 +410,12 @@ class OpenClawGatewayClient:
                 self._resolved_agent_id = default_id.strip()
 
     async def _start_agent_run(
-        self, message: str, idempotency_key: str, *, stream: bool = False
+        self,
+        message: str,
+        idempotency_key: str,
+        *,
+        stream: bool = False,
+        follow_yield: bool = False,
     ) -> AgentRun:
         """Send the agent request and return a tracked AgentRun."""
         await self._ensure_agent_scope()
@@ -393,7 +449,12 @@ class OpenClawGatewayClient:
             _LOGGER.debug("Agent run started: %s", run_id)
 
             agent_run = AgentRun(run_id, stream=stream)
+            agent_run.session_key = self._effective_session_key
+            agent_run.follow_yield = follow_yield
+            agent_run.seen_epoch = self._epoch
             self._agent_runs[run_id] = agent_run
+            if follow_yield:
+                self._follow_origins.append(agent_run)
             self._buffer_agent_payload(agent_run, payload)
             # Preserve arrival order, including any terminal lifecycle event.
             # No await occurs between registration and replay.
@@ -482,9 +543,17 @@ class OpenClawGatewayClient:
             raise AgentExecutionError(str(err)) from err
 
     async def begin_agent_run(
-        self, message: str, idempotency_key: str | None = None
+        self,
+        message: str,
+        idempotency_key: str | None = None,
+        *,
+        follow_yield: bool = False,
     ) -> AgentRun:
         """Start an agent run without consuming it.
+
+        With ``follow_yield``, a run that hands its work to a subagent and
+        yields can be followed to its answer: finish it with ``wait_run``
+        once it has ended (check ``agent_run.yielded``).
 
         Chunks buffer in the run's stream queue from this moment; consume them
         with stream_run(). Splitting start from consumption lets the caller
@@ -494,7 +563,9 @@ class OpenClawGatewayClient:
         if idempotency_key is None:
             idempotency_key = str(uuid.uuid4())
         _LOGGER.debug("Beginning agent run with key: %s", idempotency_key)
-        return await self._start_agent_run(message, idempotency_key, stream=True)
+        return await self._start_agent_run(
+            message, idempotency_key, stream=True, follow_yield=follow_yield
+        )
 
     async def wait_run(self, agent_run: AgentRun, timeout: float) -> str:
         """Wait for an already-started run to complete and return its text.
@@ -504,27 +575,516 @@ class OpenClawGatewayClient:
         finish eventually, not stream regularly. Owns run-tracker cleanup,
         so use either wait_run or stream_run for a run, never both.
 
+        A run started with ``follow_yield`` that yielded to a subagent has no
+        answer of its own: this then waits, within the same budget, for the
+        follow-up run in the session and returns that run's text. It may be
+        called for a run that has already ended.
+
+        The wait survives a dropped connection: after a reconnect the run's
+        outcome is read from the gateway (``agent.wait``), and a follow-up
+        that came and went meanwhile is read from the session history.
+
         Raises:
             GatewayTimeoutError: If the run doesn't complete within timeout
             AgentExecutionError: If agent execution fails
         """
+        deadline = asyncio.get_running_loop().time() + timeout
         try:
-            try:
-                await asyncio.wait_for(
-                    agent_run.complete_event.wait(), timeout=timeout
+            await self._await_end(agent_run, deadline)
+            if agent_run.status != "ok":
+                raise AgentExecutionError(
+                    f"Agent execution failed: {agent_run.summary}"
                 )
-            except asyncio.TimeoutError as err:
-                raise GatewayTimeoutError("Agent response timeout") from err
+            if agent_run.yielded and agent_run.follow_yield:
+                return await self._follow_yield(agent_run, deadline)
+            return agent_run.get_response()
+        except asyncio.TimeoutError as err:
+            raise GatewayTimeoutError("Agent response timeout") from err
+        finally:
+            self._forget_run(agent_run)
 
-            if agent_run.status == "ok":
-                return agent_run.get_response()
+    # --- Yielded runs ----------------------------------------------------
 
-            raise AgentExecutionError(
-                f"Agent execution failed: {agent_run.summary}"
+    @staticmethod
+    def _remaining(deadline: float) -> float:
+        """Seconds left until the deadline; raises TimeoutError once passed."""
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            raise asyncio.TimeoutError
+        return remaining
+
+    async def _wait_first(
+        self, agent_run: AgentRun, event: asyncio.Event, timeout: float
+    ) -> str:
+        """Wait for ``event`` or a reconnect; say which, or "timeout".
+
+        A reconnect since ``agent_run`` last looked counts, even if it
+        happened between two waits.
+        """
+        if agent_run.seen_epoch != self._epoch:
+            agent_run.seen_epoch = self._epoch
+            return "reconnected"
+        reconnected = self._reconnected
+        waits = [
+            asyncio.ensure_future(event.wait()),
+            asyncio.ensure_future(reconnected.wait()),
+        ]
+        try:
+            await asyncio.wait(
+                waits, timeout=timeout, return_when=asyncio.FIRST_COMPLETED
+            )
+        finally:
+            for task in waits:
+                task.cancel()
+        if event.is_set():
+            return "event"
+        if reconnected.is_set():
+            agent_run.seen_epoch = self._epoch
+            return "reconnected"
+        return "timeout"
+
+    async def _read_run(self, run_id: str, wait_ms: int) -> dict[str, Any] | None:
+        """Ask the gateway for a run's outcome, waiting up to ``wait_ms`` for it.
+
+        Returns None when the gateway cannot say (no ``agent.wait``, or it was
+        refused). A lost connection or an unanswered request raises
+        GatewayConnectionError.
+        """
+        try:
+            response = await self._gateway.send_request(
+                "agent.wait",
+                {"runId": run_id, "timeoutMs": wait_ms},
+                timeout=wait_ms / 1000 + 10.0,
+            )
+        except GatewayConnectionError:
+            raise
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.debug("agent.wait is not available for run %s: %s", run_id, err)
+            return None
+        payload = response.get("payload")
+        return payload if isinstance(payload, dict) else None
+
+    @staticmethod
+    def _outcome_ended(outcome: dict[str, Any] | None) -> str | None:
+        """Return "ok" or "error" for a finished run's outcome, else None.
+
+        ``agent.wait`` reports its own wait running out as a bare "timeout";
+        a run's own timeout or abort carries the time it ended.
+        """
+        if not outcome:
+            return None
+        status = outcome.get("status")
+        if status == "ok":
+            return "ok"
+        if status == "error" or (
+            status == "timeout" and outcome.get("endedAt") is not None
+        ):
+            return "error"
+        return None
+
+    @staticmethod
+    def _outcome_text(outcome: dict[str, Any]) -> str:
+        """Join the reply texts of a finished run's outcome."""
+        payloads = outcome.get("payloads")
+        if not isinstance(payloads, list):
+            return ""
+        texts = [
+            item["text"].strip()
+            for item in payloads
+            if isinstance(item, dict)
+            and isinstance(item.get("text"), str)
+            and item["text"].strip()
+        ]
+        return "\n\n".join(texts)
+
+    async def _await_end(self, agent_run: AgentRun, deadline: float) -> None:
+        """Wait for a run we started to end, across reconnects."""
+        while not agent_run.complete_event.is_set():
+            woke = await self._wait_first(
+                agent_run, agent_run.complete_event, self._remaining(deadline)
+            )
+            if woke != "reconnected":
+                continue
+            # Its end may have passed while the connection was down.
+            try:
+                outcome = await self._read_run(agent_run.run_id, 0)
+            except GatewayConnectionError:
+                continue
+            ended = self._outcome_ended(outcome)
+            if ended is None or agent_run.complete_event.is_set():
+                continue
+            _LOGGER.debug(
+                "Run %s ended while disconnected (%s)", agent_run.run_id, ended
+            )
+            if ended == "ok":
+                text = self._outcome_text(outcome)
+                if text and text != agent_run.get_response():
+                    agent_run.add_output(text)
+                if outcome.get("yielded") is True:
+                    self._mark_yielded(agent_run)
+                agent_run.set_complete("ok", None)
+            else:
+                error = outcome.get("error")
+                agent_run.set_complete(
+                    "error", error if isinstance(error, str) else None
+                )
+
+    async def _follow_yield(self, origin: AgentRun, deadline: float) -> str:
+        """Return the answer to a yielded run: its follow-up run's text.
+
+        A follow-up that yields again is followed on.
+        """
+        from_index = origin.yield_index
+        first_hop = True
+        while True:
+            found = await self._identify_follow_up(
+                origin, from_index, first_hop, deadline
+            )
+            if isinstance(found, tuple):
+                # Recovered from the session history after a reconnect.
+                return found[0]
+            tracker = self._candidates.pop(found, None) or AgentRun(found)
+            tracker.session_key = origin.session_key
+            tracker.seen_epoch = self._epoch
+            self._agent_runs[found] = tracker
+            origin.chain.append(tracker)
+            _LOGGER.debug(
+                "Run %s yielded; following run %s for the answer",
+                origin.run_id,
+                found,
+            )
+            ended, yielded, text = await self._await_outcome(tracker, deadline)
+            if ended != "ok":
+                raise AgentExecutionError(
+                    f"Agent execution failed: {tracker.summary or 'follow-up failed'}"
+                )
+            if not yielded:
+                return text
+            first_hop = False
+            ends = [
+                index
+                for index, (kind, run_id) in enumerate(origin.session_log)
+                if kind == "end" and run_id == found
+            ]
+            from_index = ends[-1] if ends else len(origin.session_log)
+
+    def _pick_follow_up(
+        self, origin: AgentRun, from_index: int, first_hop: bool
+    ) -> str | None:
+        """Find the follow-up run in the session log, or None if not there yet.
+
+        The gateway does not name the run that answers a yielded turn. Its own
+        CLI uses this rule: the first run that starts in the session after one
+        of the turn's subagents has ended. A run that starts before that is
+        somebody else's turn (a message typed elsewhere, a heartbeat) and is
+        passed over.
+
+        Without the list of subagents (an older gateway, a second hop, or
+        events lost to a reconnect) the first run after the yield is taken.
+        Accepted edge, as in the CLI: another turn that starts in the session
+        after a subagent ended, before the follow-up does, is taken for it.
+        """
+        children = origin.children if first_hop and not origin.gate_lost else None
+        if children is None and first_hop and not origin.gate_lost:
+            if time.monotonic() - origin.yielded_at < self._spawn_grace:
+                return None  # The final response may still name the subagents.
+        # Entries from this position on come after a subagent ended.
+        gate = 0
+        if children:
+            ends = [
+                origin.other_ends[child]
+                for child in children
+                if child in origin.other_ends
+            ]
+            if not ends:
+                return None
+            gate = min(ends)
+        started: set[str] = set()
+        for index, (kind, run_id) in enumerate(origin.session_log):
+            if kind == "start":
+                started.add(run_id)
+            if index < max(from_index, gate):
+                continue
+            if kind == "start":
+                return run_id
+            if kind == "end" and run_id not in started:
+                # Its start was missed (reconnect); its outcome can be read.
+                return run_id
+        return None
+
+    async def _identify_follow_up(
+        self, origin: AgentRun, from_index: int, first_hop: bool, deadline: float
+    ) -> str | tuple[str]:
+        """Wait until the follow-up run is known and return its id.
+
+        Returns a 1-tuple holding the answer instead when it could only be
+        recovered from the session history.
+        """
+        while True:
+            origin.changed.clear()
+            picked = self._pick_follow_up(origin, from_index, first_hop)
+            if picked:
+                return picked
+            timeout = self._remaining(deadline)
+            if first_hop and origin.children is None and not origin.gate_lost:
+                grace = self._spawn_grace - (time.monotonic() - origin.yielded_at)
+                timeout = min(timeout, max(grace, 0.01))
+            woke = await self._wait_first(origin, origin.changed, timeout)
+            if woke != "reconnected":
+                continue
+            origin.gate_lost = True
+            recovered = await self._recover_from_history(
+                origin, from_index, first_hop, deadline
+            )
+            if recovered:
+                return (recovered,)
+
+    async def _history_reply_after(
+        self, origin: AgentRun, after_ms: float
+    ) -> str | None:
+        """Return the session's latest assistant text newer than ``after_ms``."""
+        try:
+            response = await self._gateway.send_request(
+                "chat.history",
+                {"sessionKey": origin.session_key, "limit": 20},
+                timeout=10.0,
+            )
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.debug("Could not read session history: %s", err)
+            return None
+        payload = response.get("payload")
+        messages = payload.get("messages") if isinstance(payload, dict) else None
+        if not isinstance(messages, list):
+            return None
+        for message in reversed(messages):
+            if not isinstance(message, dict) or message.get("role") != "assistant":
+                continue
+            meta = message.get("__openclaw")
+            stamp = meta.get("recordTimestampMs") if isinstance(meta, dict) else None
+            if not isinstance(stamp, (int, float)):
+                stamp = message.get("timestamp")
+            if not isinstance(stamp, (int, float)) or stamp <= after_ms:
+                continue
+            text = self._extract_message_text(message)
+            if text:
+                return text
+        return None
+
+    async def _recover_from_history(
+        self, origin: AgentRun, from_index: int, first_hop: bool, deadline: float
+    ) -> str | None:
+        """After a reconnect, find a follow-up reply that was missed entirely.
+
+        Only a reply newer than the yielded run's end counts, and only if no
+        run in the session reports within the settle time: one that does is
+        still in progress and is followed the normal way instead.
+        """
+        try:
+            outcome = await self._read_run(origin.run_id, 0)
+        except GatewayConnectionError:
+            return None
+        ended_at = outcome.get("endedAt") if outcome else None
+        if not isinstance(ended_at, (int, float)):
+            return None
+        if not await self._history_reply_after(origin, ended_at):
+            return None
+        settle_until = asyncio.get_running_loop().time() + self._history_settle
+        while True:
+            origin.changed.clear()
+            if self._pick_follow_up(origin, from_index, first_hop):
+                return None
+            left = min(
+                settle_until - asyncio.get_running_loop().time(),
+                self._remaining(deadline),
+            )
+            if left <= 0:
+                break
+            if await self._wait_first(origin, origin.changed, left) == "reconnected":
+                return None  # The caller starts over on the new connection.
+        _LOGGER.debug(
+            "Run %s: follow-up reply recovered from the session history",
+            origin.run_id,
+        )
+        return await self._history_reply_after(origin, ended_at)
+
+    async def _await_outcome(
+        self, tracker: AgentRun, deadline: float
+    ) -> tuple[str, bool, str]:
+        """Wait for a follow-up run to end: (ended, yielded, text).
+
+        The gateway's own record of the run is the source (``agent.wait``): it
+        is exact and survives a reconnect. A gateway without it falls back to
+        the run's events.
+        """
+        loop = asyncio.get_running_loop()
+        unconfirmed = 0
+        while True:
+            self._remaining(deadline)
+            asked_at = loop.time()
+            try:
+                outcome = await self._read_run(tracker.run_id, self._agent_wait_ms)
+            except GatewayConnectionError:
+                if not self._gateway.connected:
+                    await self._wait_first(
+                        tracker, asyncio.Event(), self._remaining(deadline)
+                    )
+                else:
+                    await asyncio.sleep(0.5)
+                continue
+            if outcome is None:
+                while not tracker.complete_event.is_set():
+                    woke = await self._wait_first(
+                        tracker, tracker.complete_event, self._remaining(deadline)
+                    )
+                    if woke == "reconnected":
+                        break
+                if not tracker.complete_event.is_set():
+                    continue
+                return (
+                    "ok" if tracker.status == "ok" else "error",
+                    tracker.yielded,
+                    tracker.get_response(),
+                )
+            ended = self._outcome_ended(outcome)
+            if ended is None and tracker.complete_event.is_set():
+                # Its events say it ended, the gateway's record does not (yet).
+                unconfirmed += 1
+                if unconfirmed > 1:
+                    return (
+                        "ok" if tracker.status == "ok" else "error",
+                        tracker.yielded,
+                        tracker.get_response(),
+                    )
+            if ended is None:
+                # Still running. agent.wait normally blocks for the whole
+                # wait; never spin on a gateway that answers at once.
+                if loop.time() - asked_at < 1.0:
+                    await asyncio.sleep(self._agent_wait_pause)
+                continue
+            if ended == "error" and isinstance(outcome.get("error"), str):
+                tracker.summary = outcome["error"]
+            return (
+                ended,
+                outcome.get("yielded") is True or tracker.yielded,
+                self._outcome_text(outcome) or tracker.get_response(),
             )
 
-        finally:
-            self._agent_runs.pop(agent_run.run_id, None)
+    def _live_origins(self) -> list[AgentRun]:
+        """Return the followed runs that are in flight or await a follow-up.
+
+        A run that ended without yielding is dropped. So is a yielded run
+        nobody collected within the background budget (its consumer failed
+        before ``wait_run``), so it cannot claim an unrelated run later.
+        """
+        cutoff = time.monotonic() - BACKGROUND_MAX_SECONDS
+        self._follow_origins = [
+            run
+            for run in self._follow_origins
+            if run.run_id in self._agent_runs
+            or (run.yielded and run.yielded_at >= cutoff)
+        ]
+        if not self._follow_origins:
+            self._candidates.clear()
+        return self._follow_origins
+
+    def _waiting_for_follow_up(self) -> bool:
+        """Return whether a yielded run of ours still awaits its answer."""
+        return any(run.yielded for run in self._live_origins())
+
+    def _forget_run(self, agent_run: AgentRun) -> None:
+        """Stop tracking a run and everything followed for it."""
+        self._agent_runs.pop(agent_run.run_id, None)
+        for tracker in agent_run.chain:
+            self._agent_runs.pop(tracker.run_id, None)
+        if agent_run in self._follow_origins:
+            self._follow_origins.remove(agent_run)
+        self._live_origins()
+
+    def _mark_yielded(self, agent_run: AgentRun) -> None:
+        """Note that a run ended by yielding to a subagent."""
+        if agent_run.yielded:
+            return
+        agent_run.yielded = True
+        agent_run.yielded_at = time.monotonic()
+        agent_run.yield_index = len(agent_run.session_log)
+        agent_run.changed.set()
+
+    @staticmethod
+    def _same_session(event_key: Any, session_key: str | None) -> bool:
+        """Return whether an event's session is the one a run was sent to."""
+        if not isinstance(event_key, str) or not event_key or not session_key:
+            return False
+        if event_key == session_key:
+            return True
+        # An unscoped key ("main") is reported with its agent ("agent:x:main").
+        return not session_key.startswith("agent:") and event_key.endswith(
+            f":{session_key}"
+        )
+
+    def _log_other_run(self, run_id: str, payload: dict[str, Any]) -> None:
+        """Record another run's start or end for the runs being followed."""
+        data = payload.get("data")
+        if payload.get("stream") != "lifecycle" or not isinstance(data, dict):
+            return
+        phase = data.get("phase")
+        kind = (
+            "start"
+            if phase == "start"
+            else "end" if phase in ("end", "error") else None
+        )
+        if kind is None:
+            return
+        for origin in self._live_origins():
+            same = self._same_session(payload.get("sessionKey"), origin.session_key)
+            if not same:
+                if kind == "end":
+                    if len(origin.other_ends) >= 2048:
+                        origin.other_ends.pop(next(iter(origin.other_ends)))
+                    origin.other_ends.setdefault(run_id, len(origin.session_log))
+                    origin.changed.set()
+                continue
+            if len(origin.session_log) >= 512:
+                _LOGGER.warning(
+                    "Too many runs in the session while waiting for the "
+                    "follow-up of run %s",
+                    origin.run_id,
+                )
+                continue
+            origin.session_log.append((kind, run_id))
+            origin.changed.set()
+            if kind == "start" and run_id not in self._candidates:
+                if len(self._candidates) >= 8:
+                    self._candidates.pop(next(iter(self._candidates)))
+                candidate = AgentRun(run_id)
+                candidate.session_key = origin.session_key
+                self._candidates[run_id] = candidate
+
+    def _handle_final_response(self, message: dict[str, Any]) -> None:
+        """Read the subagents a run started from its final ``agent`` response."""
+        payload = message.get("payload")
+        if message.get("ok") is not True or not isinstance(payload, dict):
+            return
+        run_id = payload.get("runId")
+        origin = next(
+            (run for run in self._live_origins() if run.run_id == run_id), None
+        )
+        result = payload.get("result")
+        if origin is None or not isinstance(result, dict):
+            return
+        spawns = result.get("acceptedSessionSpawns")
+        origin.children = {
+            spawn["runId"]
+            for spawn in (spawns if isinstance(spawns, list) else [])
+            if isinstance(spawn, dict)
+            and isinstance(spawn.get("runId"), str)
+            and spawn.get("expectsCompletionMessage") is True
+        }
+        _LOGGER.debug(
+            "Run %s reported %d subagent(s) owing a completion",
+            run_id,
+            len(origin.children),
+        )
+        origin.changed.set()
 
     async def stream_run(self, agent_run: AgentRun) -> AsyncIterator[str]:
         """Consume an already-started run: yield chunks, raise on failure.
@@ -694,6 +1254,14 @@ class OpenClawGatewayClient:
 
         agent_run = self._agent_runs.get(run_id)
         if not agent_run:
+            # While one of our runs may yield, another run's start or end can
+            # be its follow-up or its subagent finishing.
+            self._log_other_run(run_id, payload)
+            candidate = self._candidates.get(run_id)
+            if candidate is not None:
+                self._apply_agent_event(candidate, payload)
+                return
+        if not agent_run:
             # A fast agent may have already produced its answer before the
             # initial request ack reaches the client. Bound retained events
             # because other sessions may also emit messages concurrently.
@@ -714,7 +1282,13 @@ class OpenClawGatewayClient:
         # Keep the proactive suppression window fresh while one of our own runs
         # is active, so its session-message echo is not re-announced.
         self._last_local_turn = time.monotonic()
+        self._apply_agent_event(agent_run, payload)
 
+    def _apply_agent_event(
+        self, agent_run: AgentRun, payload: dict[str, Any]
+    ) -> None:
+        """Buffer an event's text and note the run's completion."""
+        run_id = agent_run.run_id
         # Log event details for debugging
         data = payload.get("data", {})
         stream = payload.get("stream")
@@ -753,6 +1327,9 @@ class OpenClawGatewayClient:
                 "Agent run %s failed (phase: error): %s", run_id, summary
             )
         elif phase in ("end", "complete") and run_terminal:
+            if data.get("yielded") is True:
+                # Before completion, so a waiter that wakes sees the yield.
+                self._mark_yielded(agent_run)
             agent_run.set_complete("ok", None)
             _LOGGER.info("Agent run %s completed (phase: %s)", run_id, phase)
         elif status:
@@ -803,6 +1380,10 @@ class OpenClawGatewayClient:
         """Re-issue the session subscription after every (re)connect."""
         if not self._agent_id:
             self._resolved_agent_id = None
+        # Wake waiters: events may have been missed while disconnected.
+        self._epoch += 1
+        reconnected, self._reconnected = self._reconnected, asyncio.Event()
+        reconnected.set()
         if self._proactive_callback is not None:
             self._schedule_subscribe()
 
@@ -858,8 +1439,12 @@ class OpenClawGatewayClient:
         # take arbitrarily long, so suppress while any local run is in flight,
         # plus a short tail after the last local activity to cover the gap
         # between run completion and its echo arriving.
-        if self._agent_runs or (
-            time.monotonic() - self._last_local_turn < PROACTIVE_SUPPRESS_SECONDS
+        # A yielded run of ours is still in flight too: its follow-up is spoken
+        # where the question was asked, not as a proactive message.
+        if (
+            self._agent_runs
+            or self._waiting_for_follow_up()
+            or time.monotonic() - self._last_local_turn < PROACTIVE_SUPPRESS_SECONDS
         ):
             _LOGGER.debug(
                 "Suppressing session message near a local turn (run echo)"

@@ -1,0 +1,1127 @@
+{
+ "source": "OpenClaw a5d3b8ea3 (2026-12-02), isolated test Gateway, scripted model: one sessions_spawn, then sessions_yield; recorded through this integration's client",
+ "frames": [
+  {
+   "type": "res",
+   "id": "1875dca4-b77c-45d5-ad08-098b8112402c",
+   "ok": true,
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "status": "accepted",
+    "acceptedAt": 1796326831982
+   }
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "start",
+     "startedAt": 1796326832715
+    },
+    "seq": 1,
+    "ts": 1796326832715
+   },
+   "seq": 4,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": "route-yield",
+     "model": "route-yield"
+    },
+    "seq": 2,
+    "ts": 1796326832831
+   },
+   "seq": 5,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "stream": "run_status",
+    "data": {
+     "phase": "preparing_tool"
+    },
+    "agentId": "main",
+    "seq": 3,
+    "ts": 1796326832831
+   },
+   "seq": 6,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "stream": "usage",
+    "data": {
+     "outputTokens": 2
+    },
+    "agentId": "main",
+    "seq": 4,
+    "ts": 1796326832834
+   },
+   "seq": 7,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "toolCallId": "call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "name": "sessions_spawn",
+     "kind": "tool",
+     "phase": "start",
+     "title": "Start subagent",
+     "status": "running",
+     "meta": "route-yield-child",
+     "commandBearing": false,
+     "startedAt": 1796326832843
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 5,
+    "ts": 1796326832843
+   },
+   "seq": 8,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:tool_call:call_1d1afdd2-782a-4786-ae5c-25b49472c000_fc_1d1afdd2-782a-4786-ae5c-25b49472c000:sessions_spawn:1",
+     "toolCallId": "tool_call:call_1d1afdd2-782a-4786-ae5c-25b49472c000_fc_1d1afdd2-782a-4786-ae5c-25b49472c000:sessions_spawn:1",
+     "name": "sessions_spawn",
+     "kind": "tool",
+     "phase": "start",
+     "title": "Start subagent",
+     "status": "running",
+     "meta": "route-yield-child",
+     "commandBearing": false,
+     "startedAt": 1796326832850
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 7,
+    "ts": 1796326832850
+   },
+   "seq": 9,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:tool_call:call_1d1afdd2-782a-4786-ae5c-25b49472c000_fc_1d1afdd2-782a-4786-ae5c-25b49472c000:sessions_spawn:1",
+     "toolCallId": "tool_call:call_1d1afdd2-782a-4786-ae5c-25b49472c000_fc_1d1afdd2-782a-4786-ae5c-25b49472c000:sessions_spawn:1",
+     "name": "sessions_spawn",
+     "kind": "tool",
+     "phase": "end",
+     "title": "Start subagent",
+     "status": "completed",
+     "meta": "route-yield-child \u20260d9c",
+     "commandBearing": false,
+     "startedAt": 1796326832850,
+     "endedAt": 1796326832909
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 10,
+    "ts": 1796326832917
+   },
+   "seq": 10,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "toolCallId": "call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "name": "sessions_spawn",
+     "kind": "tool",
+     "phase": "end",
+     "title": "Start subagent",
+     "status": "completed",
+     "meta": "route-yield-child",
+     "commandBearing": false,
+     "startedAt": 1796326832843,
+     "endedAt": 1796326832921
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 12,
+    "ts": 1796326832921
+   },
+   "seq": 11,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "toolCallId": "call_1d1afdd2-782a-4786-ae5c-25b49472c000|fc_1d1afdd2-782a-4786-ae5c-25b49472c000",
+     "name": "sessions_spawn",
+     "kind": "tool",
+     "phase": "end",
+     "title": "Start subagent",
+     "status": "completed",
+     "meta": "route-yield-child",
+     "commandBearing": false,
+     "startedAt": 1796326832843,
+     "endedAt": 1796326832921,
+     "hideFromChannelProgress": true
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 13,
+    "ts": 1796326832921
+   },
+   "seq": 12,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": "route-yield",
+     "model": "route-yield"
+    },
+    "seq": 14,
+    "ts": 1796326832939
+   },
+   "seq": 13,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "stream": "run_status",
+    "data": {
+     "phase": "preparing_tool"
+    },
+    "agentId": "main",
+    "seq": 15,
+    "ts": 1796326832939
+   },
+   "seq": 14,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "stream": "usage",
+    "data": {
+     "outputTokens": 4
+    },
+    "agentId": "main",
+    "seq": 16,
+    "ts": 1796326832940
+   },
+   "seq": 15,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:call_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab|fc_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab",
+     "toolCallId": "call_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab|fc_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab",
+     "name": "sessions_yield",
+     "kind": "tool",
+     "phase": "start",
+     "title": "Yield",
+     "status": "running",
+     "commandBearing": false,
+     "hideFromChannelProgress": true,
+     "startedAt": 1796326832946
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 17,
+    "ts": 1796326832946
+   },
+   "seq": 16,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "item",
+    "data": {
+     "itemId": "tool:call_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab|fc_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab",
+     "toolCallId": "call_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab|fc_4058a5b2-53bc-4cfb-a5e5-4511c6d7ccab",
+     "name": "sessions_yield",
+     "kind": "tool",
+     "phase": "end",
+     "title": "Yield",
+     "status": "completed",
+     "commandBearing": false,
+     "hideFromChannelProgress": true,
+     "startedAt": 1796326832946,
+     "endedAt": 1796326832950
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 20,
+    "ts": 1796326832951
+   },
+   "seq": 17,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": "route-yield",
+     "model": "route-yield"
+    },
+    "seq": 21,
+    "ts": 1796326832957
+   },
+   "seq": 18,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "finishing",
+     "stopReason": "aborted",
+     "aborted": false,
+     "livenessState": "working",
+     "replayInvalid": true,
+     "endedAt": 1796326832962
+    },
+    "seq": 22,
+    "ts": 1796326832962
+   },
+   "seq": 19,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "agentId": "main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "sessionKey": "agent:main:main",
+    "sessionLifecycleRevision": "0cd036e8-f80c-40a8-aa81-23897fd0cca7",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": null,
+     "model": null
+    },
+    "seq": 23,
+    "ts": 1796326833022
+   },
+   "seq": 20,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "end",
+     "startedAt": 1796326832281,
+     "endedAt": 1796326833038,
+     "aborted": false,
+     "stopReason": "end_turn",
+     "yielded": true,
+     "replayInvalid": true,
+     "livenessState": "paused",
+     "executionSettled": true,
+     "terminalReceipt": {
+      "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+      "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+      "turnId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+      "requested": {
+       "provider": "route-yield",
+       "model": "route-yield"
+      },
+      "effective": {
+       "provider": "route-yield",
+       "model": "route-yield",
+       "responseModel": "route-yield"
+      },
+      "successfulToolNames": [
+       "sessions_spawn",
+       "dispatch_action",
+       "sessions_yield"
+      ],
+      "rerouted": false,
+      "terminalDisposition": "not-visible"
+     },
+     "terminalReply": {
+      "disposition": "empty"
+     }
+    },
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "seq": 24,
+    "ts": 1796326833038
+   },
+   "seq": 21,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "res",
+   "id": "1875dca4-b77c-45d5-ad08-098b8112402c",
+   "ok": true,
+   "payload": {
+    "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+    "status": "ok",
+    "summary": "completed",
+    "result": {
+     "payloads": [],
+     "meta": {
+      "durationMs": 614,
+      "agentMeta": {
+       "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+       "sessionFile": "agent:main:main",
+       "provider": "route-yield",
+       "model": "route-yield",
+       "contextTokens": 128000,
+       "contextTokensSource": "resolved",
+       "agentHarnessId": "openclaw",
+       "credentialSource": {
+        "kind": "direct",
+        "evidence": "provider-config",
+        "authorization": "declared"
+       },
+       "usage": {
+        "usageReport": {
+         "state": "available"
+        },
+        "input": 20,
+        "output": 4,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 24,
+        "cost": {
+         "total": 0
+        }
+       },
+       "lastCallUsage": {
+        "input": 10,
+        "output": 2,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "cost": {
+         "total": 0
+        },
+        "contextUsage": {
+         "state": "available",
+         "promptTokens": 10,
+         "totalTokens": 12
+        },
+        "usageReport": {
+         "state": "available"
+        },
+        "total": 12
+       },
+       "promptTokens": 10,
+       "contextBudgetStatus": {
+        "schemaVersion": 1,
+        "source": "pre-prompt-estimate",
+        "updatedAt": 1796326832709,
+        "provider": "route-yield",
+        "model": "route-yield",
+        "route": "fits",
+        "shouldCompact": false,
+        "estimatedPromptTokens": 4936,
+        "contextTokenBudget": 128000,
+        "promptBudgetBeforeReserve": 108000,
+        "reserveTokens": 20000,
+        "effectiveReserveTokens": 20000,
+        "remainingPromptBudgetTokens": 103064,
+        "overflowTokens": 0,
+        "toolResultReducibleChars": 0,
+        "messageCount": 0,
+        "unwindowedMessageCount": 0,
+        "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb"
+       },
+       "codeModeEngaged": false,
+       "assistantTurns": 3,
+       "bridgeCalls": {
+        "search": 0,
+        "describe": 0,
+        "call": 1
+       },
+       "terminalReceipt": {
+        "runId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+        "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+        "turnId": "90d03310-c5ff-45ae-b45b-b70ec369a675",
+        "requested": {
+         "provider": "route-yield",
+         "model": "route-yield"
+        },
+        "effective": {
+         "provider": "route-yield",
+         "model": "route-yield",
+         "responseModel": "route-yield"
+        },
+        "successfulToolNames": [
+         "sessions_spawn",
+         "dispatch_action",
+         "sessions_yield"
+        ],
+        "rerouted": false,
+        "terminalDisposition": "not-visible"
+       },
+       "costUsd": 0
+      },
+      "aborted": false,
+      "systemPromptReport": {
+       "source": "run",
+       "generatedAt": 1796326832604,
+       "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+       "sessionKey": "agent:main:main",
+       "provider": "route-yield",
+       "model": "route-yield",
+       "workspaceDir": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace",
+       "bootstrapMaxChars": 20000,
+       "bootstrapTotalMaxChars": 60000,
+       "bootstrapTruncation": {
+        "warningMode": "always",
+        "warningShown": false,
+        "truncatedFiles": 0,
+        "nearLimitFiles": 0,
+        "totalNearLimit": false
+       },
+       "sandbox": {
+        "mode": "off",
+        "sandboxed": false
+       },
+       "systemPrompt": {
+        "chars": 9868,
+        "hash": "87a0ed27039ede9ce01da50d8cbd5612b2620458297dc430433aea980ace2547",
+        "projectContextChars": 851,
+        "nonProjectContextChars": 9017
+       },
+       "injectedWorkspaceFiles": [
+        {
+         "name": "AGENTS.md",
+         "path": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace/AGENTS.md",
+         "origin": {
+          "kind": "agent-workspace",
+          "rootPath": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace"
+         },
+         "missing": true,
+         "rawChars": 0,
+         "injectedChars": 125,
+         "truncated": false
+        },
+        {
+         "name": "SOUL.md",
+         "path": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace/SOUL.md",
+         "origin": {
+          "kind": "agent-workspace",
+          "rootPath": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace"
+         },
+         "missing": true,
+         "rawChars": 0,
+         "injectedChars": 123,
+         "truncated": false
+        },
+        {
+         "name": "IDENTITY.md",
+         "path": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace/IDENTITY.md",
+         "origin": {
+          "kind": "agent-workspace",
+          "rootPath": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace"
+         },
+         "missing": true,
+         "rawChars": 0,
+         "injectedChars": 127,
+         "truncated": false
+        },
+        {
+         "name": "BOOTSTRAP.md",
+         "path": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace/BOOTSTRAP.md",
+         "origin": {
+          "kind": "agent-workspace",
+          "rootPath": "/private/tmp/oc-vt-ZePZ9U/openclaw-test-state-ha-yield-probe-eGrPMn/home/.openclaw/workspace"
+         },
+         "missing": true,
+         "rawChars": 0,
+         "injectedChars": 0,
+         "truncated": false
+        }
+       ],
+       "skills": {
+        "promptChars": 0,
+        "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entries": []
+       },
+       "tools": {
+        "listChars": 0,
+        "schemaChars": 2497,
+        "entries": [
+         {
+          "name": "sessions_yield",
+          "summaryChars": 670,
+          "summaryHash": "7775d4bb7692b88eb863b0a8266815d4c5b95eb4cc37a031d09aec9f3a589fd0",
+          "schemaChars": 682,
+          "schemaHash": "cae7db7a0eacaa3c871725f74919a90b8422bd09a808d96d1dd2aa20ec7f3f88",
+          "propertiesCount": 3,
+          "source": "openclaw",
+          "sourceName": "core"
+         },
+         {
+          "name": "tool_search",
+          "summaryChars": 578,
+          "summaryHash": "12968dbcc400e0a77bd50f256ad6d45b9d83a99db1ec3c7d9b8a24ccbc86eaab",
+          "schemaChars": 1139,
+          "schemaHash": "0a78304973631f66103ff3f0c767433fdc00fb89d629bd5b12d1ada29940d382",
+          "propertiesCount": 3,
+          "source": "openclaw",
+          "sourceName": "core"
+         },
+         {
+          "name": "tool_describe",
+          "summaryChars": 195,
+          "summaryHash": "315941ec801884bbab10e2c383a26d4ae3f0777c5afb566a550305f900669ca7",
+          "schemaChars": 466,
+          "schemaHash": "9462d46519dcafaf21e875401fe5fce3fa5fec8bcd201aaf004017fcb8f0343f",
+          "propertiesCount": 2,
+          "source": "openclaw",
+          "sourceName": "core"
+         },
+         {
+          "name": "dispatch_action",
+          "summaryChars": 242,
+          "summaryHash": "cf72e84848e712bf0d5ede108ce5c727df5a9e4e36febd4ed9f94122fb4dfbc6",
+          "schemaChars": 210,
+          "schemaHash": "f48bfb0705c11b32ccbdfd456b791ce458604b1f51b1e31f61bc2d7b25ae07b9",
+          "propertiesCount": 2,
+          "source": "openclaw",
+          "sourceName": "core"
+         }
+        ],
+        "deferred": {
+         "entries": [
+          {
+           "name": "sessions_spawn",
+           "source": "openclaw",
+           "sourceName": "core",
+           "schemaChars": 7114
+          }
+         ],
+         "schemaChars": 7114
+        }
+       },
+       "currentTurn": {
+        "promptChars": 18,
+        "runtimeContextChars": 95,
+        "modelOnlyPromptChars": 0
+       }
+      },
+      "finalPromptText": "ROUTE_YIELD_PARENT",
+      "finalAssistantVisibleText": "",
+      "replayInvalid": true,
+      "livenessState": "paused",
+      "stopReason": "end_turn",
+      "completion": {
+       "stopReason": "end_turn",
+       "finishReason": "end_turn"
+      },
+      "terminalReply": {
+       "disposition": "empty"
+      },
+      "terminalReplyExpectation": "result-required",
+      "yielded": true,
+      "yieldAcknowledgment": "Waiting for the helper.",
+      "executionTrace": {
+       "winnerProvider": "route-yield",
+       "winnerModel": "route-yield",
+       "attempts": [
+        {
+         "provider": "route-yield",
+         "model": "route-yield",
+         "result": "success",
+         "stage": "assistant"
+        }
+       ],
+       "fallbackUsed": false,
+       "runner": "embedded"
+      },
+      "requestShaping": {
+       "thinking": "off"
+      },
+      "toolSummary": {
+       "calls": 3,
+       "tools": [
+        "sessions_spawn",
+        "dispatch_action",
+        "sessions_yield"
+       ],
+       "failures": 0
+      },
+      "finalAssistantMessageRawText": ""
+     },
+     "sourceReplyDeliveryState": "missing",
+     "acceptedSessionSpawns": [
+      {
+       "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+       "childSessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+       "label": "route-yield-child",
+       "expectsCompletionMessage": true
+      }
+     ],
+     "requesterContinuationSettled": true
+    }
+   }
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "start",
+     "startedAt": 1796326833073
+    },
+    "seq": 1,
+    "ts": 1796326833073,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 23,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": "route-yield",
+     "model": "route-yield"
+    },
+    "seq": 2,
+    "ts": 1796326837109,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 24,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "stream": "assistant",
+    "data": {
+     "text": "ROUTE_YIELD_CHILD_323",
+     "delta": "ROUTE_YIELD_CHILD_323",
+     "itemId": "f5a96f3f-6648-404d-a2b4-0ecf70e2c2cf:1"
+    },
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "agentId": "main",
+    "seq": 3,
+    "ts": 1796326837119,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 25,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "stream": "usage",
+    "data": {
+     "outputTokens": 1
+    },
+    "agentId": "main",
+    "seq": 4,
+    "ts": 1796326837132,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 27,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "finishing",
+     "stopReason": "stop",
+     "aborted": false,
+     "livenessState": "working",
+     "endedAt": 1796326837146
+    },
+    "seq": 5,
+    "ts": 1796326837146,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 29,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "agentId": "main",
+    "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "sessionLifecycleRevision": "af8fc7bf-a94d-4ae2-9bc2-7fd9a3f9ad03",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": null,
+     "model": null
+    },
+    "seq": 6,
+    "ts": 1796326837157,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 30,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "end",
+     "startedAt": 1796326832954,
+     "endedAt": 1796326837165,
+     "aborted": false,
+     "stopReason": "stop",
+     "livenessState": "working",
+     "executionSettled": true,
+     "terminalReceipt": {
+      "runId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+      "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+      "turnId": "d692572f-8bb6-425c-9907-7448197a7a0e",
+      "requested": {
+       "provider": "route-yield",
+       "model": "route-yield"
+      },
+      "effective": {
+       "provider": "route-yield",
+       "model": "route-yield",
+       "responseModel": "route-yield"
+      },
+      "successfulToolNames": [],
+      "rerouted": false,
+      "terminalDisposition": "visible"
+     },
+     "terminalReply": {
+      "disposition": "visible",
+      "text": "ROUTE_YIELD_CHILD_323"
+     }
+    },
+    "sessionKey": "agent:main:subagent:6a0ff572-9d36-4a5a-8764-8375935b0d9c",
+    "sessionId": "3fb911d4-0608-40ba-819f-786d3c34f821",
+    "agentId": "main",
+    "seq": 7,
+    "ts": 1796326837165,
+    "spawnedBy": "agent:main:main"
+   },
+   "seq": 31,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "start",
+     "startedAt": 1796326837392
+    },
+    "seq": 1,
+    "ts": 1796326837392
+   },
+   "seq": 33,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": "route-yield",
+     "model": "route-yield"
+    },
+    "seq": 2,
+    "ts": 1796326837418
+   },
+   "seq": 34,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "stream": "assistant",
+    "data": {
+     "text": "ROUTE_YIELD_FINAL",
+     "delta": "ROUTE_YIELD_FINAL",
+     "itemId": "10ad4a47-7258-4874-ba09-3b245a5859a0:1"
+    },
+    "sessionKey": "agent:main:main",
+    "agentId": "main",
+    "seq": 3,
+    "ts": 1796326837419
+   },
+   "seq": 35,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "sessionKey": "agent:main:main",
+    "stream": "usage",
+    "data": {
+     "outputTokens": 1
+    },
+    "agentId": "main",
+    "seq": 4,
+    "ts": 1796326837420
+   },
+   "seq": 37,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "finishing",
+     "stopReason": "stop",
+     "aborted": false,
+     "livenessState": "working",
+     "endedAt": 1796326837424
+    },
+    "seq": 5,
+    "ts": 1796326837424
+   },
+   "seq": 39,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "agentId": "main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "sessionKey": "agent:main:main",
+    "sessionLifecycleRevision": "0cd036e8-f80c-40a8-aa81-23897fd0cca7",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "model",
+     "provider": null,
+     "model": null
+    },
+    "seq": 6,
+    "ts": 1796326837428
+   },
+   "seq": 40,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "event",
+   "event": "agent",
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "stream": "lifecycle",
+    "data": {
+     "phase": "end",
+     "startedAt": 1796326837337,
+     "endedAt": 1796326837432,
+     "aborted": false,
+     "stopReason": "stop",
+     "livenessState": "working",
+     "executionSettled": true,
+     "terminalReceipt": {
+      "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+      "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+      "turnId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+      "requested": {
+       "provider": "route-yield",
+       "model": "route-yield"
+      },
+      "effective": {
+       "provider": "route-yield",
+       "model": "route-yield",
+       "responseModel": "route-yield"
+      },
+      "successfulToolNames": [],
+      "rerouted": false,
+      "terminalDisposition": "visible"
+     },
+     "terminalReply": {
+      "disposition": "visible",
+      "text": "ROUTE_YIELD_FINAL"
+     }
+    },
+    "sessionKey": "agent:main:main",
+    "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+    "agentId": "main",
+    "seq": 7,
+    "ts": 1796326837432
+   },
+   "seq": 41,
+   "recipientProfileId": "gateway-owner"
+  },
+  {
+   "type": "res",
+   "id": "2049ddfd-6817-4b39-a2d5-cdf3dc645d9c",
+   "ok": true,
+   "payload": {
+    "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+    "status": "ok",
+    "startedAt": 1796326837337,
+    "endedAt": 1796326837432,
+    "stopReason": "stop",
+    "livenessState": "working",
+    "payloads": [
+     {
+      "text": "ROUTE_YIELD_FINAL",
+      "mediaUrl": null
+     }
+    ],
+    "terminalReceipt": {
+     "runId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+     "sessionId": "a21f0a57-e23e-4bd1-938d-d027474c03cb",
+     "turnId": "announce:requester-settle:main:agent:main:main:d692572f-8bb6-425c-9907-7448197a7a0e:yield-1",
+     "requested": {
+      "provider": "route-yield",
+      "model": "route-yield"
+     },
+     "effective": {
+      "provider": "route-yield",
+      "model": "route-yield",
+      "responseModel": "route-yield"
+     },
+     "successfulToolNames": [],
+     "rerouted": false,
+     "terminalDisposition": "visible"
+    },
+    "terminalReply": {
+     "disposition": "visible",
+     "text": "ROUTE_YIELD_FINAL"
+    }
+   }
+  }
+ ]
+}
